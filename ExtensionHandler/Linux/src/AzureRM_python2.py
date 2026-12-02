@@ -160,6 +160,10 @@ def check_python_version():
         message = "Installed Python version is {0}. Minimum required version is 2.6.".format(version)
         raise RMExtensionStatus.new_handler_terminating_error(code, message)
 
+    python_version_sub_status = Util.HandlerSubStatus("PythonVersion")
+    python_version_sub_status.sub_status_message = "Python {0} ({1})".format(version, os.path.basename(__file__))
+    handler_utility.add_handler_sub_status(python_version_sub_status)
+
 
 def check_systemd_exists():
     check_systemd_command = "command -v systemctl"

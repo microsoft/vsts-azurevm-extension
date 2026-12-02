@@ -67,6 +67,7 @@ rm_extension_status = {
     "PreValidationCheckSuccess": {"Code": 32, "Message": "Successfully validated dependencies", "operationName": "Pre-Validation Checks"},
     "ComparingWithPreviousSettings": {"Code": 33, "Message": "Comparing settings with previous settings", "operationName": "Settings Comparison"},
     "InstalledDependencies": {"Code": 34, "Message": "Installed the required dependencies", "operationName": "InstallDependencies"},
+    "PythonVersion": {"Code": 35, "Message": "Python version", "operationName": "Python Version"},
     #
     # Pipelines Agent codes
     #

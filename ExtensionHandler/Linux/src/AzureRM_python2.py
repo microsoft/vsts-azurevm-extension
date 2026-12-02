@@ -6,6 +6,8 @@
 # 4. api versions merge and everywhere
 
 import sys
+import errno
+import fcntl
 import Utils_python2.HandlerUtil as Util
 import Utils_python2.RMExtensionStatus as RMExtensionStatus
 import os
@@ -158,10 +160,14 @@ def check_python_version():
         message = "Installed Python version is {0}. Minimum required version is 2.6.".format(version)
         raise RMExtensionStatus.new_handler_terminating_error(code, message)
 
+    python_version_sub_status = Util.HandlerSubStatus("PythonVersion")
+    python_version_sub_status.sub_status_message = "Python {0} ({1})".format(version, os.path.basename(__file__))
+    handler_utility.add_handler_sub_status(python_version_sub_status)
+
 
 def check_systemd_exists():
     check_systemd_command = "command -v systemctl"
-    check_systemd_proc = subprocess.Popen(["/bin/bash", "-c", check_systemd_command], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    check_systemd_proc = subprocess.Popen(["/bin/bash", "-c", check_systemd_command], stdout=subprocess.PIPE, stderr=subprocess.PIPE, close_fds=True)
     check_systemd_out, check_systemd_err = check_systemd_proc.communicate()
     return_code = check_systemd_proc.returncode
     handler_utility.log("Check systemd process exit code : {0}".format(return_code))
@@ -206,7 +212,7 @@ def install_dependencies(config):
             proxy_url = proxy_config["ProxyUrl"]
             env["http_proxy"] = proxy_url
             env["https_proxy"] = proxy_url
-        install_dependencies_proc = subprocess.Popen(install_dependencies_path, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
+        install_dependencies_proc = subprocess.Popen(install_dependencies_path, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, close_fds=True)
         install_out, install_err = install_dependencies_proc.communicate()
         return_code = install_dependencies_proc.returncode
         handler_utility.log("Install dependencies process exit code : {0}".format(return_code))
@@ -783,7 +789,7 @@ def enable_pipelines_agent(config):
             env["http_proxy"] = proxy_url
             env["https_proxy"] = proxy_url
         argList = ["/bin/bash", enableFile] + shlex.split(enableParameters)
-        enableProcess = subprocess.Popen(argList, env=env)
+        enableProcess = subprocess.Popen(argList, env=env, close_fds=True)
         enableProcess.communicate()
 
     except Exception as e:
@@ -888,29 +894,44 @@ def main():
         global handler_utility
         handler_utility = Util.HandlerUtility(waagent.Log, waagent.Error)
         operation = sys.argv[1]
-        # Settings are read from file in do_parse_context, and protected settings are also removed from the file in this function
-        handler_utility.do_parse_context(operation)
-        try:
-            global root_dir
-            root_dir = os.getcwd()
+        input_operation = Constants.input_arguments_dict.get(operation)
 
-            if sys.argv[1] not in Constants.input_arguments_dict:
-                raise Exception("Internal Error: Invalid argument provided to the script")
-
-            input_operation = Constants.input_arguments_dict[sys.argv[1]]
-
+        with open(".agent.azurerm.lock", "a") as lock_file:
+            # Keep the lock across fork(), but not across exec() in helper processes.
+            flags = fcntl.fcntl(lock_file, fcntl.F_GETFD)
+            fcntl.fcntl(lock_file, fcntl.F_SETFD, flags | fcntl.FD_CLOEXEC)
             if input_operation == Constants.ENABLE:
-                enable()
-            elif input_operation == Constants.DISABLE:
-                disable()
-            elif input_operation == Constants.UNINSTALL:
-                uninstall()
-            elif input_operation == Constants.UPDATE:
-                update()
+                try:
+                    fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except IOError as e:
+                    if e.errno not in (errno.EACCES, errno.EAGAIN):
+                        raise
+                    handler_utility.log("Another extension operation is already in progress. Skipping enable. PID: {0}".format(os.getpid()))
+                    return
+            else:
+                fcntl.flock(lock_file, fcntl.LOCK_EX)
 
-            exit_with_code(0)
-        except Exception as e:
-            set_error_status_and_error_exit(e, "main", 9)
+            # Settings are read from file in do_parse_context, and protected settings are also removed from the file in this function
+            handler_utility.do_parse_context(operation)
+            try:
+                global root_dir
+                root_dir = os.getcwd()
+
+                if input_operation is None:
+                    raise Exception("Internal Error: Invalid argument provided to the script")
+
+                if input_operation == Constants.ENABLE:
+                    enable()
+                elif input_operation == Constants.DISABLE:
+                    disable()
+                elif input_operation == Constants.UNINSTALL:
+                    uninstall()
+                elif input_operation == Constants.UPDATE:
+                    update()
+
+                exit_with_code(0)
+            except Exception as e:
+                set_error_status_and_error_exit(e, "main", 9)
 
 
 if __name__ == "__main__":

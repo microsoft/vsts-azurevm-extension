@@ -427,6 +427,7 @@ def get_configuration_from_settings():
 
             # for testing, first try to get the script parameters from the public settings
             # in production they will be in the protected settings
+            enableScriptParameters = None
             if "enableScriptParameters" in public_settings:
                 handler_utility.log("using public enableScriptParameters")
                 enableScriptParameters = public_settings["enableScriptParameters"]

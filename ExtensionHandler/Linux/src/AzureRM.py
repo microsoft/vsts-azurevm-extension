@@ -725,10 +725,13 @@ def enable_pipelines_agent(config):
 
         # verify it wasn't already enabled
         if os.path.exists(os.path.join(agentFolder, ".agent")):
-            handler_utility.log("Agent already enabled. Skipping.")
-            handler_utility.add_handler_sub_status(Util.HandlerSubStatus("AgentAlreadyEnabled"))
-            handler_utility.set_handler_status(Util.HandlerStatus("Enabled", "success"))
-            return
+            pgrep = subprocess.Popen(['pgrep', '-x', 'Agent\\.Listener'], stdout=subprocess.PIPE)
+            pgrep.communicate()
+            if pgrep.returncode == 0:
+                handler_utility.log("Agent already enabled and running. Skipping.")
+                handler_utility.add_handler_sub_status(Util.HandlerSubStatus("AgentAlreadyEnabled"))
+                handler_utility.set_handler_status(Util.HandlerStatus("Enabled", "success"))
+                return
 
         handler_utility.add_handler_sub_status(Util.HandlerSubStatus("DownloadPipelinesAgent"))
         handler_utility.log(agentFolder)

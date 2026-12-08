@@ -1,0 +1,35 @@
+[tool.ruff]
+line-length = 160
+# Keep suggestions conservative for the legacy Python 3 handler.
+target-version = "py37"
+src = ["."]
+force-exclude = true
+extend-exclude = [
+    # Vendored Azure Linux Agent and its tests.
+    "WaagentLib.py",
+    "tests/test_WaagentLib.py",
+    # Ruff does not support Python 2.
+    "*_python2.py",
+    "Utils_python2",
+]
+
+[tool.ruff.lint]
+extend-select = [
+    "E",    # pycodestyle errors.
+    "F",    # Pyflakes.
+    "W",    # pycodestyle warnings.
+    "I",    # isort.
+    "B",    # flake8-bugbear.
+    "C4",   # flake8-comprehensions.
+    "SIM",  # flake8-simplify.
+    "PIE",  # flake8-pie.
+    "PGH",  # pygrep-hooks.
+    "PLC",  # Pylint conventions.
+    "PLE",  # Pylint errors.
+    "PLW",  # Pylint warnings.
+    "RUF",  # Ruff-specific checks.
+]
+
+[tool.ruff.lint.isort]
+# waagent is loaded dynamically from WaagentLib.py by Utils.WAAgentUtil.
+known-third-party = ["WaagentLib", "waagent"]

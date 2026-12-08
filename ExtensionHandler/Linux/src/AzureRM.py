@@ -605,7 +605,6 @@ def download_agent_if_required(config):
 def register_agent(config):
     global configured_agent_exists
     try:
-
         handler_utility.add_handler_sub_status(Util.HandlerSubStatus("ConfiguringDeploymentAgent"))
         handler_utility.log("Configuring agent...")
         ConfigureDeploymentAgent.configure_agent(

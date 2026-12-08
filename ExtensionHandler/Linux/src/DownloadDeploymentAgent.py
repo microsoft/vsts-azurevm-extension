@@ -1,11 +1,7 @@
 import json
 import os
-import platform
 import shutil
 import tarfile
-import urllib.error
-import urllib.parse
-import urllib.request
 
 import Utils.Constants as Constants
 import Utils.HandlerUtil as Util

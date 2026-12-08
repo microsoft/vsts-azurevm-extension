@@ -87,7 +87,7 @@ try:
         waagent = load_source("waagent", agentPath)
     else:
         raise Exception("Can't load new waagent.")
-except Exception as e:
+except Exception:
     pathUsed = 0
     agentPath = searchWAAgentOld()
     if agentPath:

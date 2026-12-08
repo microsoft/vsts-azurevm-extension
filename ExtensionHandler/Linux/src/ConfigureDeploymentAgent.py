@@ -4,7 +4,6 @@ import os
 import platform
 import subprocess
 from pwd import getpwnam
-from urllib.parse import quote
 
 import Utils.Constants as Constants
 import Utils.HandlerUtil as Util

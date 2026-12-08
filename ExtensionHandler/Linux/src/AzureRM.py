@@ -7,16 +7,11 @@
 
 import hashlib
 import json
-import logging
 import os
 import shlex
 import shutil
 import subprocess
 import sys
-import time
-import urllib.error
-import urllib.parse
-import urllib.request
 from time import sleep
 from urllib.parse import quote
 
@@ -80,7 +75,7 @@ def get_last_sequence_number():
             contents = int(f.read())
             f.close()
             return contents
-    except IOError as e:
+    except IOError:
         pass
     except ValueError as e:
         handler_utility.log("Contents of 'Last Sequence File' not Integer")
@@ -96,7 +91,7 @@ def set_last_sequence_number():
         with open(last_seq_file, "w") as f:
             f.write(current_sequence_number)
             f.close()
-    except Exception as e:
+    except Exception:
         pass
 
 
@@ -106,7 +101,7 @@ def set_extension_disabled_markup():
     handler_utility.log("Writing contents of {0} to {1}".format(extension_settings_file_path, markup_file))
     try:
         shutil.copyfile(extension_settings_file_path, markup_file)
-    except Exception as e:
+    except Exception:
         pass
 
 
@@ -117,7 +112,7 @@ def create_extension_update_file():
         with open(extension_update_file, "w") as f:
             f.write("")
             f.close()
-    except Exception as e:
+    except Exception:
         pass
 
 

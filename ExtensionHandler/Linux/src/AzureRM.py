@@ -5,25 +5,28 @@
 # 3. get command execution log summary
 # 4. api versions merge and everywhere
 
-import sys
-import Utils.HandlerUtil as Util
-import Utils.RMExtensionStatus as RMExtensionStatus
-import os
-import subprocess
-import Utils.Constants as Constants
-import DownloadDeploymentAgent
-import ConfigureDeploymentAgent
 import hashlib
 import json
-import time
 import logging
+import os
+import shlex
 import shutil
-from Utils.WAAgentUtil import waagent
-from Utils.GlobalSettings import proxy_config
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
 from time import sleep
 from urllib.parse import quote
-import urllib.request, urllib.parse, urllib.error
-import shlex
+
+import ConfigureDeploymentAgent
+import DownloadDeploymentAgent
+import Utils.Constants as Constants
+import Utils.HandlerUtil as Util
+import Utils.RMExtensionStatus as RMExtensionStatus
+from Utils.GlobalSettings import proxy_config
+from Utils.WAAgentUtil import waagent
 
 MAX_RETRIES = 3
 INTEGRITY_MODE_LEGACY = "legacy"

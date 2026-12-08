@@ -1,10 +1,13 @@
-import urllib.request, urllib.parse, urllib.error
-import tarfile
 import json
-import Utils.Constants as Constants
 import os
 import platform
 import shutil
+import tarfile
+import urllib.error
+import urllib.parse
+import urllib.request
+
+import Utils.Constants as Constants
 import Utils.HandlerUtil as Util
 
 log_function = None

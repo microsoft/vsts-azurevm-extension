@@ -51,24 +51,24 @@ Example Status Report:
 
 """
 
+import base64
+import http.client
+import json
 import os
 import os.path
+import platform
 import re
 import sys
-import base64
-import json
 import time
+import urllib.request
+from os.path import join
+from xml.etree import ElementTree
+
+from waagent import LoggerInit
+
 from . import RMExtensionStatus
 from .GlobalSettings import proxy_config
-import platform
-import http.client
-import base64
-import urllib.request
-
-from xml.etree import ElementTree
-from os.path import join
 from .WAAgentUtil import waagent
-from waagent import LoggerInit
 
 DateTimeFormat = "%Y-%m-%dT%H:%M:%SZ"
 

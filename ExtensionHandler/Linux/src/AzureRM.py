@@ -5,6 +5,7 @@
 # 3. get command execution log summary
 # 4. api versions merge and everywhere
 
+import fcntl
 import sys
 import Utils.HandlerUtil as Util
 import Utils.RMExtensionStatus as RMExtensionStatus
@@ -157,6 +158,10 @@ def check_python_version():
         code = RMExtensionStatus.rm_extension_status["MissingDependency"]
         message = "Installed Python version is {0}. Minimum required version is 2.6.".format(version)
         raise RMExtensionStatus.new_handler_terminating_error(code, message)
+
+    python_version_sub_status = Util.HandlerSubStatus("PythonVersion")
+    python_version_sub_status.sub_status_message = "Python {0} ({1})".format(version, os.path.basename(__file__))
+    handler_utility.add_handler_sub_status(python_version_sub_status)
 
 
 def check_systemd_exists():
@@ -944,29 +949,39 @@ def main():
         global handler_utility
         handler_utility = Util.HandlerUtility(waagent.Log, waagent.Error)
         operation = sys.argv[1]
-        # Settings are read from file in do_parse_context, and protected settings are also removed from the file in this function
-        handler_utility.do_parse_context(operation)
-        try:
-            global root_dir
-            root_dir = os.getcwd()
+        input_operation = Constants.input_arguments_dict.get(operation)
 
-            if sys.argv[1] not in Constants.input_arguments_dict:
-                raise Exception("Internal Error: Invalid argument provided to the script")
-
-            input_operation = Constants.input_arguments_dict[sys.argv[1]]
-
+        with open(".agent.azurerm.lock", "a") as lock_file:
             if input_operation == Constants.ENABLE:
-                enable()
-            elif input_operation == Constants.DISABLE:
-                disable()
-            elif input_operation == Constants.UNINSTALL:
-                uninstall()
-            elif input_operation == Constants.UPDATE:
-                update()
+                try:
+                    fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    handler_utility.log("Another extension operation is already in progress. Skipping enable. PID: {}".format(os.getpid()))
+                    return
+            else:
+                fcntl.flock(lock_file, fcntl.LOCK_EX)
 
-            exit_with_code(0)
-        except Exception as e:
-            set_error_status_and_error_exit(e, "main", 9)
+            # Settings are read from file in do_parse_context, and protected settings are also removed from the file in this function
+            handler_utility.do_parse_context(operation)
+            try:
+                global root_dir
+                root_dir = os.getcwd()
+
+                if input_operation is None:
+                    raise Exception("Internal Error: Invalid argument provided to the script")
+
+                if input_operation == Constants.ENABLE:
+                    enable()
+                elif input_operation == Constants.DISABLE:
+                    disable()
+                elif input_operation == Constants.UNINSTALL:
+                    uninstall()
+                elif input_operation == Constants.UPDATE:
+                    update()
+
+                exit_with_code(0)
+            except Exception as e:
+                set_error_status_and_error_exit(e, "main", 9)
 
 
 if __name__ == "__main__":
